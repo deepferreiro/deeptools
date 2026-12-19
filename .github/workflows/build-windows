@@ -1,0 +1,32 @@
+name: Build Deep Tools for Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Publish self-contained Windows x64 app
+        run: dotnet publish DeepTools/DeepTools.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+
+      - name: Package application
+        shell: pwsh
+        run: Compress-Archive -Path publish/* -DestinationPath DeepTools-Windows-x64.zip -Force
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: DeepTools-Windows-x64
+          path: DeepTools-Windows-x64.zip
+          if-no-files-found: error
